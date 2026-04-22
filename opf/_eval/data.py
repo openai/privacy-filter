@@ -8,6 +8,13 @@ from typing import Iterable, Iterator, Mapping, Sequence
 
 
 MESSAGE_PREFIX_RE = re.compile(r"(?:^|\n\n)(user|assistant): ")
+DATASET_DIRECTORY_PATTERNS = (
+    "*.json",
+    "*.jsonl",
+    "*.json.gz",
+    "*.jsonl.gz",
+    "*.gz",
+)
 
 
 def _split_message_spans(text: str) -> list[tuple[int, int]]:
@@ -74,14 +81,25 @@ def iter_json_records(dataset_path: str) -> Iterator[Mapping[str, object]]:
     if "://" in dataset_path:
         raise ValueError("Dataset path must be local filesystem only (no URI schemes).")
     if "*" in dataset_path:
-        file_paths = sorted(glob.glob(dataset_path))
-    elif os.path.exists(dataset_path):
+        file_paths = sorted(
+            path for path in glob.glob(dataset_path) if os.path.isfile(path)
+        )
+    elif os.path.isfile(dataset_path):
         file_paths = [dataset_path]
+    elif os.path.isdir(dataset_path):
+        matched_paths: set[str] = set()
+        for pattern in DATASET_DIRECTORY_PATTERNS:
+            matched_paths.update(glob.glob(os.path.join(dataset_path, pattern)))
+        file_paths = sorted(path for path in matched_paths if os.path.isfile(path))
     else:
-        file_paths = sorted(glob.glob(f"{dataset_path.rstrip('/')}/*.gz"))
+        file_paths = sorted(
+            path
+            for path in glob.glob(f"{dataset_path.rstrip('/')}/*.gz")
+            if os.path.isfile(path)
+        )
 
     if not file_paths:
-        raise FileNotFoundError(f"No gzipped JSONL shards matched {dataset_path!r}")
+        raise FileNotFoundError(f"No JSON/JSONL records matched {dataset_path!r}")
 
     for file_path in file_paths:
         with open(file_path, "rb") as raw_file:
