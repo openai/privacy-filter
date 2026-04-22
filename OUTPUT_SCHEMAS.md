@@ -33,6 +33,13 @@ Printed to stdout once per input example.
 Notes:
 
 - In `--output-mode redacted`, every `detected_spans[*].label` becomes `redacted`.
+- In `--placeholder-scheme indexed`, `detected_spans[*].placeholder` values are
+  numbered per input and per label, using `<LABEL_N>` (for example,
+  `<PRIVATE_PERSON_1>`, `<PRIVATE_PERSON_2>`, `<PRIVATE_EMAIL_1>`). The default
+  `label` scheme remains unchanged.
+- In `--output-mode redacted --placeholder-scheme indexed`, numbering uses a
+  single `redacted` namespace (for example, `<REDACTED_1>`, `<REDACTED_2>`).
+- `schema_version` remains `1`; placeholder values are still strings.
 - `warning` is present only when tokenizer decode does not exactly round-trip the input text.
 
 ## 2. `opf eval` Predictions Output (`--predictions-out`)
