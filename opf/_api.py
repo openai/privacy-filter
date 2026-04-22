@@ -9,10 +9,16 @@ from typing import Literal, TypeVar
 
 from ._common.checkpoint_download import ensure_default_checkpoint
 from ._core.decoding import ViterbiCRFDecoder, build_sequence_decoder
-from ._common.constants import DEFAULT_MODEL_ENV_VAR, OUTPUT_MODES, SCHEMA_VERSION
+from ._common.constants import (
+    DEFAULT_MODEL_ENV_VAR,
+    OUTPUT_MODES,
+    PLACEHOLDER_SCHEMES,
+    SCHEMA_VERSION,
+)
 from ._core.runtime import (
     DetectedSpan,
     PredictionResult,
+    _assign_indexed_placeholders,
     build_detection_summary,
     load_inference_runtime,
     predict_text,
@@ -192,6 +198,7 @@ class OPF:
         trim_whitespace: bool = True,
         device: Literal["cpu", "cuda"] = "cuda",
         output_mode: Literal["typed", "redacted"] = "typed",
+        placeholder_scheme: Literal["label", "indexed"] = "label",
         decode_mode: Literal["viterbi", "argmax"] = "viterbi",
         discard_overlapping_predicted_spans: bool = False,
         output_text_only: bool = False,
@@ -209,6 +216,8 @@ class OPF:
             device: Inference device name.
             output_mode: ``"typed"`` to preserve model labels or
                 ``"redacted"`` to collapse them.
+            placeholder_scheme: ``"label"`` for per-label placeholders or
+                ``"indexed"`` for per-label, per-surface numbered placeholders.
             decode_mode: ``"viterbi"`` or ``"argmax"``.
             discard_overlapping_predicted_spans: Whether to discard overlapping
                 predicted spans per label.
@@ -220,11 +229,14 @@ class OPF:
         """
         if output_mode not in OUTPUT_MODES:
             raise ValueError(f"Unsupported output_mode: {output_mode!r}")
+        if placeholder_scheme not in PLACEHOLDER_SCHEMES:
+            raise ValueError(f"Unsupported placeholder_scheme: {placeholder_scheme!r}")
         self._checkpoint = resolve_checkpoint_path(model)
         self._context_window_length = context_window_length
         self._trim_whitespace = bool(trim_whitespace)
         self._device = str(device)
         self._output_mode = str(output_mode)
+        self._placeholder_scheme = str(placeholder_scheme)
         self._discard_overlapping_predicted_spans = bool(
             discard_overlapping_predicted_spans
         )
@@ -256,19 +268,22 @@ class OPF:
         """
         runtime, decoder = self.get_prediction_components(decode=decode)
         prediction = predict_text(runtime, text, decoder=decoder)
-        redacted_text = _redact_text(prediction.text, prediction.spans)
+        spans = prediction.spans
+        if self._placeholder_scheme == "indexed":
+            spans = tuple(_assign_indexed_placeholders(prediction.spans))
+        redacted_text = _redact_text(prediction.text, spans)
         if self._output_text_only:
             return redacted_text
         summary = build_detection_summary(
             output_mode=runtime.output_mode,
-            labels=[span.label for span in prediction.spans],
+            labels=[span.label for span in spans],
             decoded_mismatch=prediction.decoded_mismatch,
         )
         return RedactionResult(
             schema_version=SCHEMA_VERSION,
             summary=summary,
             text=prediction.text,
-            detected_spans=tuple(prediction.spans),
+            detected_spans=tuple(spans),
             redacted_text=redacted_text,
             warning=_warning_for_prediction(prediction),
         )

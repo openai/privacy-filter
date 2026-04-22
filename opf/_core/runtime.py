@@ -185,6 +185,36 @@ def _label_placeholder(label: str) -> str:
     return f"<{normalized}>"
 
 
+def _indexed_placeholder(label: str, index: int) -> str:
+    """Build an indexed placeholder token for one label namespace."""
+    normalized = re.sub(r"[^A-Za-z0-9]+", "_", label.upper()).strip("_")
+    if not normalized:
+        normalized = "REDACTED"
+    return f"<{normalized}_{index}>"
+
+
+def _assign_indexed_placeholders(spans: Sequence[DetectedSpan]) -> list[DetectedSpan]:
+    """Assign per-label indexed placeholders keyed by canonical surface form."""
+    per_label_index: dict[str, dict[str, int]] = {}
+    updated: list[DetectedSpan] = []
+    for span in spans:
+        canonical_surface = span.text.strip()
+        label_map = per_label_index.setdefault(span.label, {})
+        if canonical_surface not in label_map:
+            label_map[canonical_surface] = len(label_map) + 1
+        index = label_map[canonical_surface]
+        updated.append(
+            DetectedSpan(
+                label=span.label,
+                start=span.start,
+                end=span.end,
+                text=span.text,
+                placeholder=_indexed_placeholder(span.label, index),
+            )
+        )
+    return updated
+
+
 def _select_non_overlapping_spans(spans: Sequence[DetectedSpan]) -> list[DetectedSpan]:
     """Keep a left-to-right non-overlapping subset of detected spans."""
     ordered = sorted(

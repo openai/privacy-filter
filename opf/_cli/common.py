@@ -6,6 +6,7 @@ from .._common.constants import (
     DEFAULT_MODEL_ENV_VAR,
     DEFAULT_MODEL_PATH,
     OUTPUT_MODES,
+    PLACEHOLDER_SCHEMES,
 )
 
 CHECKPOINT_HELP = (
@@ -116,6 +117,19 @@ def add_output_mode_arg(parser: object) -> None:
         choices=OUTPUT_MODES,
         default="typed",
         help=OUTPUT_MODE_HELP,
+    )
+
+
+def add_placeholder_scheme_arg(parser: object) -> None:
+    """Add the shared placeholder-scheme argument."""
+    parser.add_argument(
+        "--placeholder-scheme",
+        choices=PLACEHOLDER_SCHEMES,
+        default="label",
+        help=(
+            "label: one placeholder per label.\n"
+            "indexed: per-label placeholders indexed by first seen surface form."
+        ),
     )
 
 

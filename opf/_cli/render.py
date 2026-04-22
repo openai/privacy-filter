@@ -118,6 +118,7 @@ def build_redactor_from_args(
         trim_whitespace=args.trim_span_whitespace,
         device=args.device,
         output_mode=args.output_mode,
+        placeholder_scheme=args.placeholder_scheme,
         discard_overlapping_predicted_spans=args.discard_overlapping_predicted_spans,
         output_text_only=output_text_only,
     )

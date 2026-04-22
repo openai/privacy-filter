@@ -11,6 +11,7 @@ from .common import (
     add_discard_overlapping_predicted_spans_arg,
     add_n_ctx_arg,
     add_output_mode_arg,
+    add_placeholder_scheme_arg,
     add_trim_whitespace_args,
     add_viterbi_args,
 )
@@ -60,6 +61,7 @@ def add_common_redaction_args(
     add_trim_whitespace_args(parser, decode_group)
     add_viterbi_args(decode_group)
     add_output_mode_arg(output_group)
+    add_placeholder_scheme_arg(output_group)
     output_group.add_argument(
         "--json-indent",
         type=int,

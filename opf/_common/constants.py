@@ -13,6 +13,9 @@ DEFAULT_MODEL_PATH: Final[Path] = Path.home() / ".opf" / "privacy_filter"
 OUTPUT_MODES: Final[tuple[str, str]] = ("typed", "redacted")
 """Supported structured output modes."""
 
+PLACEHOLDER_SCHEMES: Final[tuple[str, str]] = ("label", "indexed")
+"""Supported placeholder rendering schemes."""
+
 SCHEMA_VERSION: Final[int] = 1
 """Current structured output schema version emitted by OPF."""
 
