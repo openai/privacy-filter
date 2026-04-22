@@ -86,7 +86,9 @@ def parse_args(
     argv: Sequence[str] | None = None, *, prog: str | None = None
 ) -> argparse.Namespace:
     """Parse redaction-mode arguments and normalize positional text."""
-    args = build_redaction_parser(prog=prog).parse_args(argv)
+    args = build_redaction_parser(prog=prog).parse_args(
+        list(argv) if argv is not None else None
+    )
     if args.positional_text:
         text_items = [] if args.text is None else list(args.text)
         args.text = [args.positional_text, *text_items]
@@ -164,7 +166,7 @@ def _run_eval_command(argv: Sequence[str]) -> None:
     if any(arg in {"-h", "--help"} for arg in argv):
         from ._eval.args import parse_args as parse_eval_args
 
-        parse_eval_args(argv, prog=f"{resolve_prog('opf')} eval")
+        parse_eval_args(list(argv), prog=f"{resolve_prog('opf')} eval")
         return
     from ._eval.runner import main as eval_main
 
