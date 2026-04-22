@@ -131,3 +131,24 @@ def add_viterbi_args(parser: object) -> None:
             "uses all-zero transition biases."
         ),
     )
+
+
+def _min_score_arg(value: str) -> float:
+    """Validate ``--min-score`` CLI input."""
+    try:
+        score = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("--min-score must be a float") from exc
+    if not (0.0 <= score <= 1.0):
+        raise argparse.ArgumentTypeError("--min-score must be in [0.0, 1.0]")
+    return score
+
+
+def add_min_score_arg(parser: object) -> None:
+    """Add the shared minimum confidence threshold argument."""
+    parser.add_argument(
+        "--min-score",
+        type=_min_score_arg,
+        default=None,
+        help="Drop predicted spans with confidence score below this threshold.",
+    )

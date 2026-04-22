@@ -59,6 +59,7 @@ class RedactionResult:
                     "end": span.end,
                     "text": span.text,
                     "placeholder": span.placeholder,
+                    "score": span.score,
                 }
                 for span in self.detected_spans
             ],
@@ -195,6 +196,7 @@ class OPF:
         decode_mode: Literal["viterbi", "argmax"] = "viterbi",
         discard_overlapping_predicted_spans: bool = False,
         output_text_only: bool = False,
+        min_score: float | None = None,
     ) -> None:
         """Create a reusable local OPF redactor.
 
@@ -214,12 +216,17 @@ class OPF:
                 predicted spans per label.
             output_text_only: Whether :meth:`redact` should return only the
                 redacted text instead of a structured result.
+            min_score: Optional minimum confidence threshold in ``[0.0, 1.0]``
+                used to filter predicted spans before redaction.
 
         Raises:
             ValueError: If ``output_mode`` is unsupported.
         """
         if output_mode not in OUTPUT_MODES:
             raise ValueError(f"Unsupported output_mode: {output_mode!r}")
+        if min_score is not None and not (0.0 <= float(min_score) <= 1.0):
+            raise ValueError("min_score must be in [0.0, 1.0]")
+        self._min_score = float(min_score) if min_score is not None else None
         self._checkpoint = resolve_checkpoint_path(model)
         self._context_window_length = context_window_length
         self._trim_whitespace = bool(trim_whitespace)
@@ -256,19 +263,24 @@ class OPF:
         """
         runtime, decoder = self.get_prediction_components(decode=decode)
         prediction = predict_text(runtime, text, decoder=decoder)
-        redacted_text = _redact_text(prediction.text, prediction.spans)
+        filtered_spans = tuple(prediction.spans)
+        if self._min_score is not None:
+            filtered_spans = tuple(
+                span for span in filtered_spans if float(span.score) >= self._min_score
+            )
+        redacted_text = _redact_text(prediction.text, filtered_spans)
         if self._output_text_only:
             return redacted_text
         summary = build_detection_summary(
             output_mode=runtime.output_mode,
-            labels=[span.label for span in prediction.spans],
+            labels=[span.label for span in filtered_spans],
             decoded_mismatch=prediction.decoded_mismatch,
         )
         return RedactionResult(
             schema_version=SCHEMA_VERSION,
             summary=summary,
             text=prediction.text,
-            detected_spans=tuple(prediction.spans),
+            detected_spans=filtered_spans,
             redacted_text=redacted_text,
             warning=_warning_for_prediction(prediction),
         )

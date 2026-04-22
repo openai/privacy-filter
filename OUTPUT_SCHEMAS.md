@@ -23,7 +23,8 @@ Printed to stdout once per input example.
       "start": 0,
       "end": 5,
       "text": "Alice",
-      "placeholder": "<PRIVATE_PERSON>"
+      "placeholder": "<PRIVATE_PERSON>",
+      "score": 0.9321
     }
   ],
   "redacted_text": "<PRIVATE_PERSON> was born on <PRIVATE_DATE>."
@@ -33,7 +34,9 @@ Printed to stdout once per input example.
 Notes:
 
 - In `--output-mode redacted`, every `detected_spans[*].label` becomes `redacted`.
+- `detected_spans[*].score` is a confidence probability in `[0.0, 1.0]`.
 - `warning` is present only when tokenizer decode does not exactly round-trip the input text.
+- `score` is additive, existing clients can ignore it without changing `schema_version`.
 
 ## 2. `opf eval` Predictions Output (`--predictions-out`)
 
