@@ -4,7 +4,7 @@ Synthetic dataset for custom-label finetuning demos.
 
 ## Purpose
 
-This dataset demonstrates adapting a base checkpoint to a customer label (`custom_secret`) and validating on a held-out split.
+This dataset demonstrates adapting a base checkpoint to a custom label (`custom_secret`) and validating on a held-out split.
 
 ## Split sizes
 
