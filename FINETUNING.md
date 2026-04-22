@@ -60,7 +60,7 @@ Notes:
 Canonical harness scripts live in `examples/scripts/finetuning/`:
 
 1. `finetune_secret_demo.sh`
-   - The demo dataset contains strings redacted as <ACCOUNT_NUMBER> by the baseline model, but with ground truths labeled as <SECRET> instead. It illustrates how the model can be retrained to adapt to  to the category policy change.
+   - The demo dataset contains strings redacted as <ACCOUNT_NUMBER> by the baseline model, but with ground truths labeled as <SECRET> instead. It illustrates how the model can be retrained to adapt to the category policy change.
 2. `finetune_custom_label_demo.sh`
    - The demo defines a new label space consisting only of the background class ("O") and a single, newly defined "custom_secret" category. It illustrates how the model can be adapted to recognize this new category instead of its original categories.
 
