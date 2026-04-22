@@ -26,8 +26,6 @@ from .spans import (
     decode_text_with_offsets,
     discard_overlapping_spans_by_label,
     labels_to_spans,
-    token_spans_to_char_spans,
-    trim_char_spans_whitespace,
 )
 from .sequence_labeling import (
     ExampleAggregation,
@@ -67,6 +65,7 @@ class DetectedSpan:
     end: int
     text: str
     placeholder: str
+    score: float
 
 
 @dataclass(frozen=True)
@@ -113,6 +112,7 @@ def _apply_output_mode_to_detected_spans(
             end=span.end,
             text=span.text,
             placeholder=REDACTED_OUTPUT_PLACEHOLDER,
+            score=span.score,
         )
         for span in spans
     ]
@@ -199,6 +199,47 @@ def _select_non_overlapping_spans(spans: Sequence[DetectedSpan]) -> list[Detecte
             continue
         kept.append(span)
         cursor = span.end
+    return kept
+
+
+def _trim_char_spans_with_scores(
+    spans: Sequence[tuple[int, int, int, float]], text: str
+) -> list[tuple[int, int, int, float]]:
+    """Trim leading and trailing whitespace from character spans."""
+    trimmed: list[tuple[int, int, int, float]] = []
+    for label_idx, start, end, score in spans:
+        if not (0 <= start < end <= len(text)):
+            continue
+        while start < end and text[start].isspace():
+            start += 1
+        while end > start and text[end - 1].isspace():
+            end -= 1
+        if end > start:
+            trimmed.append((label_idx, start, end, score))
+    return trimmed
+
+
+def _discard_overlapping_spans_with_scores(
+    spans: Sequence[tuple[int, int, int, float]],
+) -> list[tuple[int, int, int, float]]:
+    """Drop overlapping spans independently within each label id."""
+    if not spans:
+        return []
+    kept_without_scores = discard_overlapping_spans_by_label(
+        [(label_idx, start, end) for label_idx, start, end, _score in spans]
+    )
+    counts: dict[tuple[int, int, int], int] = {}
+    for key in kept_without_scores:
+        counts[key] = counts.get(key, 0) + 1
+    kept: list[tuple[int, int, int, float]] = []
+    for label_idx, start, end, score in spans:
+        key = (label_idx, start, end)
+        remaining = counts.get(key, 0)
+        if remaining <= 0:
+            continue
+        kept.append((label_idx, start, end, score))
+        counts[key] = remaining - 1
+    kept.sort(key=lambda span: (span[1], span[2], span[0]))
     return kept
 
 
@@ -348,6 +389,9 @@ def predict_text(
     predicted_token_spans = labels_to_spans(
         predicted_labels_by_index, runtime.label_info
     )
+    token_row_by_index = {
+        int(token_idx): row_idx for row_idx, token_idx in enumerate(token_positions)
+    }
 
     decoded_text, char_starts, char_ends = decode_text_with_offsets(
         token_ids, runtime.encoding
@@ -355,18 +399,39 @@ def predict_text(
     decoded_mismatch = decoded_text != text
     source_text = decoded_text if decoded_mismatch else text
 
-    predicted_char_spans = token_spans_to_char_spans(
-        predicted_token_spans, char_starts, char_ends
-    )
+    predicted_char_spans: list[tuple[int, int, int, float]] = []
+    for label_idx, token_start, token_end in predicted_token_spans:
+        if not (0 <= token_start < token_end <= len(char_starts)):
+            continue
+        char_start = char_starts[token_start]
+        char_end = char_ends[token_end - 1]
+        if char_end <= char_start:
+            continue
+        span_log_probs: list[float] = []
+        for token_idx in range(token_start, token_end):
+            row_idx = token_row_by_index.get(token_idx)
+            token_label_idx = predicted_labels_by_index.get(token_idx)
+            if row_idx is None or token_label_idx is None:
+                continue
+            span_log_probs.append(float(stacked_scores[row_idx, int(token_label_idx)]))
+        if not span_log_probs:
+            continue
+        mean_logprob = sum(span_log_probs) / float(len(span_log_probs))
+        predicted_char_spans.append(
+            (label_idx, char_start, char_end, float(math.exp(mean_logprob)))
+        )
+
     if runtime.trim_span_whitespace:
-        predicted_char_spans = trim_char_spans_whitespace(
+        predicted_char_spans = _trim_char_spans_with_scores(
             predicted_char_spans, source_text
         )
     if runtime.discard_overlapping_predicted_spans:
-        predicted_char_spans = discard_overlapping_spans_by_label(predicted_char_spans)
+        predicted_char_spans = _discard_overlapping_spans_with_scores(
+            predicted_char_spans
+        )
 
     detected: list[DetectedSpan] = []
-    for label_idx, start, end in predicted_char_spans:
+    for label_idx, start, end, score in predicted_char_spans:
         if not (0 <= start < end <= len(source_text)):
             continue
         label = (
@@ -381,6 +446,7 @@ def predict_text(
                 end=int(end),
                 text=source_text[start:end],
                 placeholder=_label_placeholder(label),
+                score=score,
             )
         )
 

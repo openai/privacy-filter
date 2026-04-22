@@ -9,6 +9,7 @@ from .common import (
     add_decode_mode_arg,
     add_device_arg,
     add_discard_overlapping_predicted_spans_arg,
+    add_min_score_arg,
     add_n_ctx_arg,
     add_output_mode_arg,
     add_trim_whitespace_args,
@@ -57,6 +58,7 @@ def add_common_redaction_args(
     add_n_ctx_arg(runtime_group)
     add_decode_mode_arg(decode_group)
     add_discard_overlapping_predicted_spans_arg(decode_group)
+    add_min_score_arg(decode_group)
     add_trim_whitespace_args(parser, decode_group)
     add_viterbi_args(decode_group)
     add_output_mode_arg(output_group)

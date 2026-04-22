@@ -120,6 +120,7 @@ def build_redactor_from_args(
         output_mode=args.output_mode,
         discard_overlapping_predicted_spans=args.discard_overlapping_predicted_spans,
         output_text_only=output_text_only,
+        min_score=args.min_score,
     )
     if args.decode_mode == "viterbi":
         return redactor.set_viterbi_decoder(
