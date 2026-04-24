@@ -75,7 +75,8 @@ def create_app(
     @app.get("/healthz")
     def healthz():
         backend_status = backend.health_check()
-        checkpoint_exists = Path(settings.checkpoint_path).is_dir()
+        checkpoint_path = settings.effective_checkpoint_path
+        checkpoint_exists = Path(checkpoint_path).is_dir()
         response = {
             "ready": bool(backend_status.get("redis"))
             and checkpoint_exists
@@ -85,7 +86,7 @@ def create_app(
             "checkpoint": checkpoint_exists,
             "worker_count": int(backend_status.get("worker_count", 0)),
             "workers": list(backend_status.get("workers", [])),
-            "checkpoint_path": settings.checkpoint_path,
+            "checkpoint_path": checkpoint_path,
         }
         return jsonify(response), (200 if response["ready"] else 503)
 

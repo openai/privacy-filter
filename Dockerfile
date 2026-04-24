@@ -18,7 +18,7 @@ COPY OUTPUT_SCHEMAS.md SECURITY.md LICENSE ./
 RUN pip install --upgrade pip \
     && pip install .
 
-RUN mkdir -p /var/lib/opf/uploads /models/privacy_filter
+RUN mkdir -p /var/lib/opf/uploads /root/.opf
 
 EXPOSE 8080
 

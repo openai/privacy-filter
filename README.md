@@ -64,7 +64,20 @@ If no input is provided, `opf` will start in interactive mode. In this mode, for
 
 Consult `opf redact --help` for more flags and information about the redaction mode.
 
-3. Run eval on a labeled dataset:
+3. Run the Docker API server:
+
+The Docker setup wraps OPF with Flask, Redis/RQ, and Tailscale. Like the CLI, the
+worker uses `OPF_CHECKPOINT` when it is set. If `OPF_CHECKPOINT` is empty or
+unset, the checkpoint is downloaded from Hugging Face to `~/.opf/privacy_filter`
+inside the container on first use. The Compose stack stores `/root/.opf` in the
+`opf-cache` named volume so the downloaded checkpoint is reused across restarts.
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+4. Run eval on a labeled dataset:
 
 ```bash
 opf eval examples/data/sample_eval_five_examples.jsonl
@@ -74,7 +87,7 @@ The sample eval fixtures under `examples/data/sample_eval_five_examples*.jsonl` 
 
 Consult `opf eval --help` for more flags and information about the evaluation mode.
 
-4. Finetune on your own labeled dataset:
+5. Finetune on your own labeled dataset:
 
 ```bash
 opf train /path/to/train.jsonl --output-dir /path/to/finetuned_checkpoint
@@ -88,6 +101,7 @@ Consult `opf train --help` for more flags and information about the finetuning m
 - `opf/_api.py`: Python-facing API over the runtime and decoding stack.
 - `opf/_cli/`: command-line argument parsing and terminal rendering helpers.
 - `opf/_core/`: runtime loading, span conversion, and shared decoding logic.
+- `opf/_server/`: Flask API, Redis/RQ queue integration, worker tasks, and document extraction.
 - `opf/_eval/`: dataset loading, preprocessing, metrics, and evaluation runners.
 - `opf/_train/`: local finetuning argument parsing and training runners.
 - `opf/_model/`: transformer implementation, checkpoint config, and weight loading.
@@ -96,6 +110,7 @@ Consult `opf train --help` for more flags and information about the finetuning m
 - `FINETUNING.md`: focused finetuning workflow and demo-script guide.
 - `OUTPUT_SCHEMAS.md`: JSON response and export payload formats.
 - `EVAL_AND_OUTPUT_MODES.md`: description of the output modes for redaction and evaluation.
+- `Dockerfile` and `docker-compose.yml`: CPU API server deployment with Redis and Tailscale.
 
 ## Model Details
 

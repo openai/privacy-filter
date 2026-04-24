@@ -9,6 +9,7 @@ import pytest
 from opf._server.app import create_app
 from opf._server.backend import JobSnapshot
 from opf._server.config import ServerSettings
+from opf._common.constants import DEFAULT_MODEL_PATH
 
 
 @dataclass
@@ -140,6 +141,14 @@ def client(settings: ServerSettings):
 
 def _headers() -> dict[str, str]:
     return {"X-API-Key": "secret"}
+
+
+def test_settings_leave_checkpoint_unset_for_default_download(monkeypatch):
+    monkeypatch.setenv("API_KEY", "secret")
+    monkeypatch.delenv("OPF_CHECKPOINT", raising=False)
+    settings = ServerSettings.from_env()
+    assert settings.checkpoint_path is None
+    assert settings.effective_checkpoint_path == str(DEFAULT_MODEL_PATH.expanduser())
 
 
 def test_auth_required(client):

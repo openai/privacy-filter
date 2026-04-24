@@ -5,7 +5,7 @@ services:
     environment:
       API_KEY: ${API_KEY}
       REDIS_URL: redis://redis:6379/0
-      OPF_CHECKPOINT: /models/privacy_filter
+      OPF_CHECKPOINT: ${OPF_CHECKPOINT:-}
       DEFAULT_OUTPUT_MODE: ${DEFAULT_OUTPUT_MODE:-typed}
       DEFAULT_DECODE_MODE: ${DEFAULT_DECODE_MODE:-viterbi}
       SYNC_WAIT_TIMEOUT_SECONDS: ${SYNC_WAIT_TIMEOUT_SECONDS:-5}
@@ -23,7 +23,7 @@ services:
       - redis
     volumes:
       - uploads:/var/lib/opf/uploads
-      - ${OPF_CHECKPOINT_HOST_PATH}:/models/privacy_filter:ro
+      - opf-cache:/root/.opf
 
   worker:
     build:
@@ -31,7 +31,7 @@ services:
     environment:
       API_KEY: ${API_KEY}
       REDIS_URL: redis://redis:6379/0
-      OPF_CHECKPOINT: /models/privacy_filter
+      OPF_CHECKPOINT: ${OPF_CHECKPOINT:-}
       DEFAULT_OUTPUT_MODE: ${DEFAULT_OUTPUT_MODE:-typed}
       DEFAULT_DECODE_MODE: ${DEFAULT_DECODE_MODE:-viterbi}
       UPLOAD_DIR: /var/lib/opf/uploads
@@ -43,7 +43,7 @@ services:
       - redis
     volumes:
       - uploads:/var/lib/opf/uploads
-      - ${OPF_CHECKPOINT_HOST_PATH}:/models/privacy_filter:ro
+      - opf-cache:/root/.opf
 
   redis:
     image: redis:7-alpine
@@ -70,4 +70,5 @@ services:
 
 volumes:
   uploads:
+  opf-cache:
   tailscale-state:

@@ -34,7 +34,7 @@ class ServerSettings:
 
     api_key: str
     redis_url: str
-    checkpoint_path: str
+    checkpoint_path: str | None
     upload_dir: str
     default_output_mode: str
     default_decode_mode: str
@@ -53,6 +53,13 @@ class ServerSettings:
     failure_ttl_seconds: int
     worker_name: str
 
+    @property
+    def effective_checkpoint_path(self) -> str:
+        """Return the local checkpoint directory OPF will use by default."""
+        if self.checkpoint_path:
+            return self.checkpoint_path
+        return str(DEFAULT_MODEL_PATH.expanduser())
+
     @classmethod
     def from_env(cls) -> "ServerSettings":
         api_key = os.environ.get("API_KEY", "").strip()
@@ -65,12 +72,8 @@ class ServerSettings:
         if default_decode_mode not in {"viterbi", "argmax"}:
             raise ValueError("DEFAULT_DECODE_MODE must be 'viterbi' or 'argmax'")
         redis_url = os.environ.get("REDIS_URL", "redis://redis:6379/0").strip()
-        checkpoint_path = os.environ.get(
-            "OPF_CHECKPOINT",
-            "/models/privacy_filter"
-            if os.environ.get("IN_DOCKER")
-            else str(DEFAULT_MODEL_PATH.expanduser()),
-        ).strip()
+        raw_checkpoint_path = os.environ.get("OPF_CHECKPOINT", "").strip()
+        checkpoint_path = raw_checkpoint_path or None
         upload_dir = os.environ.get("UPLOAD_DIR", "/var/lib/opf/uploads").strip()
         rate_limit_storage_uri = os.environ.get(
             "RATE_LIMIT_STORAGE_URI",
