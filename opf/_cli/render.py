@@ -111,12 +111,13 @@ def build_redactor_from_args(
 ):
     """Construct an ``OPF`` redactor from parsed CLI arguments."""
     from .._api import OPF
+    from .common import resolve_device
 
     redactor = OPF(
         model=args.checkpoint,
         context_window_length=args.n_ctx,
         trim_whitespace=args.trim_span_whitespace,
-        device=args.device,
+        device=resolve_device(args.device),
         output_mode=args.output_mode,
         discard_overlapping_predicted_spans=args.discard_overlapping_predicted_spans,
         output_text_only=output_text_only,

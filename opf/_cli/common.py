@@ -55,9 +55,18 @@ def add_device_arg(parser: object) -> None:
     parser.add_argument(
         "--device",
         type=str,
-        default="cuda",
-        help="Device to run on",
+        default="auto",
+        help="Device to run on. 'auto' picks cuda if available, else cpu.",
     )
+
+
+def resolve_device(name: str) -> str:
+    """Resolve an ``auto`` device selection to a concrete torch device name."""
+    if name != "auto":
+        return name
+    import torch
+
+    return "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def add_n_ctx_arg(parser: object) -> None:

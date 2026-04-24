@@ -47,7 +47,7 @@ def _reset_terminal_after_download() -> None:
 
 
 def _build_download_progress_class():
-    from tqdm.auto import tqdm
+    from huggingface_hub.utils import tqdm
 
     class OpfDownloadTqdm(tqdm):
         """Flush HuggingFace's final progress footer before OPF resumes output."""
