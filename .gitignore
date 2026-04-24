@@ -8,3 +8,5 @@ uv.lock
 local_scripts/
 .DS_Store
 web_exports.jsonl
+.env
+.local/

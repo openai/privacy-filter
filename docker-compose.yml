@@ -1,0 +1,73 @@
+services:
+  api:
+    build:
+      context: .
+    environment:
+      API_KEY: ${API_KEY}
+      REDIS_URL: redis://redis:6379/0
+      OPF_CHECKPOINT: /models/privacy_filter
+      DEFAULT_OUTPUT_MODE: ${DEFAULT_OUTPUT_MODE:-typed}
+      DEFAULT_DECODE_MODE: ${DEFAULT_DECODE_MODE:-viterbi}
+      SYNC_WAIT_TIMEOUT_SECONDS: ${SYNC_WAIT_TIMEOUT_SECONDS:-5}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+      RATE_LIMIT_TEXT: ${RATE_LIMIT_TEXT:-10/minute}
+      RATE_LIMIT_TEXT_JOBS: ${RATE_LIMIT_TEXT_JOBS:-20/minute}
+      RATE_LIMIT_DOCUMENT_JOBS: ${RATE_LIMIT_DOCUMENT_JOBS:-5/minute}
+      RATE_LIMIT_JOB_STATUS: ${RATE_LIMIT_JOB_STATUS:-120/minute}
+      RATE_LIMIT_STORAGE_URI: redis://redis:6379/0
+      UPLOAD_DIR: /var/lib/opf/uploads
+      RQ_QUEUE_DEFAULT: opf-default
+      RQ_QUEUE_HIGH: opf-high
+    command: ["gunicorn", "-w", "1", "-b", "0.0.0.0:8080", "opf._server.wsgi:app"]
+    depends_on:
+      - redis
+    volumes:
+      - uploads:/var/lib/opf/uploads
+      - ${OPF_CHECKPOINT_HOST_PATH}:/models/privacy_filter:ro
+
+  worker:
+    build:
+      context: .
+    environment:
+      API_KEY: ${API_KEY}
+      REDIS_URL: redis://redis:6379/0
+      OPF_CHECKPOINT: /models/privacy_filter
+      DEFAULT_OUTPUT_MODE: ${DEFAULT_OUTPUT_MODE:-typed}
+      DEFAULT_DECODE_MODE: ${DEFAULT_DECODE_MODE:-viterbi}
+      UPLOAD_DIR: /var/lib/opf/uploads
+      RQ_QUEUE_DEFAULT: opf-default
+      RQ_QUEUE_HIGH: opf-high
+      OPF_WORKER_NAME: ${OPF_WORKER_NAME:-opf-worker}
+    command: ["opf-worker"]
+    depends_on:
+      - redis
+    volumes:
+      - uploads:/var/lib/opf/uploads
+      - ${OPF_CHECKPOINT_HOST_PATH}:/models/privacy_filter:ro
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  tailscale:
+    image: tailscale/tailscale:stable
+    depends_on:
+      - api
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_HOSTNAME: ${TS_HOSTNAME:-opf-api}
+      TS_SERVE_TARGET: http://api:8080
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./docker/tailscale-entrypoint.sh:/usr/local/bin/tailscale-entrypoint.sh:ro
+    command: ["/bin/sh", "/usr/local/bin/tailscale-entrypoint.sh"]
+
+volumes:
+  uploads:
+  tailscale-state:

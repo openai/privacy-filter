@@ -12,6 +12,16 @@ dependencies = [
   "huggingface_hub",
   "numpy",
   "packaging",
+  "Flask",
+  "Flask-Limiter",
+  "gunicorn",
+  "openpyxl",
+  "pypdf",
+  "python-docx",
+  "python-pptx",
+  "redis",
+  "rq",
+  "Werkzeug",
   "torch",
   "safetensors",
   "tiktoken",
@@ -19,6 +29,13 @@ dependencies = [
 
 [project.scripts]
 opf = "opf.__main__:main"
+opf-api = "opf._server.app:main"
+opf-worker = "opf._server.worker:main"
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+]
 
 [tool.setuptools.packages.find]
 include = ["opf*"]

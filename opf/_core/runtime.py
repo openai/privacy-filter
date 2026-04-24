@@ -78,6 +78,52 @@ class PredictionResult:
     decoded_mismatch: bool
 
 
+def _trim_detected_spans(
+    spans: Sequence[DetectedSpan],
+    *,
+    text: str,
+) -> list[DetectedSpan]:
+    """Trim leading and trailing whitespace from detected spans."""
+    trimmed: list[DetectedSpan] = []
+    for span in spans:
+        start = int(span.start)
+        end = int(span.end)
+        while start < end and text[start].isspace():
+            start += 1
+        while end > start and text[end - 1].isspace():
+            end -= 1
+        if end <= start:
+            continue
+        trimmed.append(
+            DetectedSpan(
+                label=span.label,
+                start=start,
+                end=end,
+                text=text[start:end],
+                placeholder=span.placeholder,
+            )
+        )
+    return trimmed
+
+
+def _discard_detected_spans_by_label(
+    spans: Sequence[DetectedSpan],
+) -> list[DetectedSpan]:
+    """Discard overlapping spans only within each label class."""
+    char_spans = [
+        (span.label, int(span.start), int(span.end))
+        for span in spans
+        if int(span.end) > int(span.start)
+    ]
+    kept = discard_overlapping_spans_by_label(char_spans)
+    kept_lookup = {(label, int(start), int(end)) for label, start, end in kept}
+    return [
+        span
+        for span in spans
+        if (span.label, int(span.start), int(span.end)) in kept_lookup
+    ]
+
+
 def build_detection_summary(
     *,
     output_mode: str,
@@ -260,6 +306,9 @@ def predict_text(
     text: str,
     *,
     decoder: ViterbiCRFDecoder | None,
+    trim_span_whitespace: bool | None = None,
+    discard_overlapping_predicted_spans: bool | None = None,
+    output_mode: str | None = None,
 ) -> PredictionResult:
     """Run one text through the model and return decoded detected spans."""
     token_ids = tuple(
@@ -358,11 +407,25 @@ def predict_text(
     predicted_char_spans = token_spans_to_char_spans(
         predicted_token_spans, char_starts, char_ends
     )
-    if runtime.trim_span_whitespace:
+    effective_trim = (
+        runtime.trim_span_whitespace
+        if trim_span_whitespace is None
+        else bool(trim_span_whitespace)
+    )
+    effective_discard_overlapping = (
+        runtime.discard_overlapping_predicted_spans
+        if discard_overlapping_predicted_spans is None
+        else bool(discard_overlapping_predicted_spans)
+    )
+    effective_output_mode = runtime.output_mode if output_mode is None else output_mode
+    if effective_output_mode not in OUTPUT_MODES:
+        raise ValueError(f"Unsupported output_mode: {effective_output_mode!r}")
+
+    if effective_trim:
         predicted_char_spans = trim_char_spans_whitespace(
             predicted_char_spans, source_text
         )
-    if runtime.discard_overlapping_predicted_spans:
+    if effective_discard_overlapping:
         predicted_char_spans = discard_overlapping_spans_by_label(predicted_char_spans)
 
     detected: list[DetectedSpan] = []
@@ -384,9 +447,14 @@ def predict_text(
             )
         )
 
+    display_spans = list(detected)
+    if effective_trim:
+        display_spans = _trim_detected_spans(display_spans, text=source_text)
+    if effective_discard_overlapping:
+        display_spans = _discard_detected_spans_by_label(display_spans)
     display_spans = _apply_output_mode_to_detected_spans(
-        _select_non_overlapping_spans(detected),
-        output_mode=runtime.output_mode,
+        _select_non_overlapping_spans(display_spans),
+        output_mode=effective_output_mode,
     )
     return PredictionResult(
         text=source_text,
