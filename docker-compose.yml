@@ -4,7 +4,7 @@ services:
       context: .
     environment:
       API_KEY: ${API_KEY}
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: redis://redis:${REDIS_PORT:-6379}/0
       OPF_CHECKPOINT: ${OPF_CHECKPOINT:-}
       DEFAULT_OUTPUT_MODE: ${DEFAULT_OUTPUT_MODE:-typed}
       DEFAULT_DECODE_MODE: ${DEFAULT_DECODE_MODE:-viterbi}
@@ -14,11 +14,11 @@ services:
       RATE_LIMIT_TEXT_JOBS: ${RATE_LIMIT_TEXT_JOBS:-20/minute}
       RATE_LIMIT_DOCUMENT_JOBS: ${RATE_LIMIT_DOCUMENT_JOBS:-5/minute}
       RATE_LIMIT_JOB_STATUS: ${RATE_LIMIT_JOB_STATUS:-120/minute}
-      RATE_LIMIT_STORAGE_URI: redis://redis:6379/0
+      RATE_LIMIT_STORAGE_URI: redis://redis:${REDIS_PORT:-6379}/0
       UPLOAD_DIR: /var/lib/opf/uploads
       RQ_QUEUE_DEFAULT: opf-default
       RQ_QUEUE_HIGH: opf-high
-    command: ["gunicorn", "-w", "1", "-b", "0.0.0.0:8080", "opf._server.wsgi:app"]
+    command: ["gunicorn", "-w", "1", "-b", "0.0.0.0:${API_PORT:-8080}", "opf._server.wsgi:app"]
     depends_on:
       - redis
     volumes:
@@ -30,7 +30,7 @@ services:
       context: .
     environment:
       API_KEY: ${API_KEY}
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: redis://redis:${REDIS_PORT:-6379}/0
       OPF_CHECKPOINT: ${OPF_CHECKPOINT:-}
       DEFAULT_OUTPUT_MODE: ${DEFAULT_OUTPUT_MODE:-typed}
       DEFAULT_DECODE_MODE: ${DEFAULT_DECODE_MODE:-viterbi}
@@ -47,7 +47,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    command: ["redis-server", "--port", "${REDIS_PORT:-6379}", "--save", "", "--appendonly", "no"]
 
   tailscale:
     image: tailscale/tailscale:stable
@@ -57,7 +57,7 @@ services:
       TS_AUTHKEY: ${TS_AUTHKEY}
       TS_STATE_DIR: /var/lib/tailscale
       TS_HOSTNAME: ${TS_HOSTNAME:-opf-api}
-      TS_SERVE_TARGET: http://api:8080
+      TS_SERVE_TARGET: ${TS_SERVE_TARGET:-http://api:${API_PORT:-8080}}
     cap_add:
       - NET_ADMIN
       - SYS_MODULE
