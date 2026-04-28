@@ -137,7 +137,7 @@ for split in train validation test; do
 done
 
 echo "Finetuning Privacy Filter: Demo 1."
-echo "The demo dataset contains strings redacted as <ACCOUNT_NUMBER> by the baseline model, but with ground truths labeled as <SECRET> instead. It illustrates how the model can be retrained to adapt to  to the category policy change."
+echo "The demo dataset contains strings redacted as <ACCOUNT_NUMBER> by the baseline model, but with ground truths labeled as <SECRET> instead. It illustrates how the model can be retrained to adapt to the category policy change."
 echo "Training data: ${DATA_DIR}/train.jsonl"
 echo "Validation data: ${DATA_DIR}/validation.jsonl"
 echo "Test data: ${DATA_DIR}/test.jsonl"
