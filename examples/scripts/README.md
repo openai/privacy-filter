@@ -1,5 +1,7 @@
 # Finetuning Harness Scripts
 
+> Requires Python 3.10+ (matches `pyproject.toml`).
+
 Canonical script entrypoints (in `examples/scripts/finetuning/`):
 
 - `finetune_secret_demo.sh`

@@ -2,6 +2,8 @@
 
 ## Quick Start
 
+> Requires Python 3.10+ (matches `pyproject.toml`'s `requires-python = ">=3.10"`).
+
 Minimal supervised finetune:
 
 ```bash
