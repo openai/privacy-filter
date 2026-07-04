@@ -8,3 +8,96 @@ uv.lock
 local_scripts/
 .DS_Store
 web_exports.jsonl
+.claude/
+
+# Local brigade memory (cards are local-only, never committed)
+/memory/
+.brigade/
+
+# >>> brigade gitignore block >>>
+# Managed by `brigade init`. Edit between the markers to customize.
+# Re-running `brigade init` replaces only the content between markers.
+
+# claude: handoffs are session-local and may contain private context.
+.claude/memory-handoffs/*
+!.claude/memory-handoffs/TEMPLATE.md
+!.claude/memory-handoffs/.gitkeep
+
+# Daily session logs are machine-local raw context.
+memory/20[0-9][0-9]-[0-1][0-9]-[0-3][0-9].md
+
+# Review inbox: ambiguous handoffs awaiting human triage.
+memory/handoff-inbox/
+
+# brigade local state (logs, scrub cache, dogfood runs, work sessions).
+.brigade/
+.brigade/backups/
+.brigade/backups.toml
+.brigade/center/
+.brigade/context/
+.brigade/dogfood.toml
+.brigade/handoffs/
+.brigade/handoff-sources.json
+.brigade/learn/
+.brigade/projects.toml
+.brigade/release/
+.brigade/repos.toml
+.brigade/chat-surfaces.toml
+.brigade/daily.toml
+.brigade/memory-care.toml
+.brigade/reviews.toml
+.brigade/scanners.toml
+.brigade/security.toml
+.brigade/tools.toml
+.brigade/logs/
+.brigade/runs/
+.brigade/scrub-cache/
+.brigade/scanners/
+.brigade/security/
+.brigade/tools/
+.brigade/chat-memory-sweeps/
+.brigade/work/
+.brigade/mcp/
+# .brigade/mcp.json is the shared canonical MCP server catalog: keep it tracked.
+!.brigade/mcp.json
+
+# Generated tool projections are local harness state.
+.claude/commands/
+.codex/skills/
+.opencode/commands/
+.opencode/superpowers/
+.antigravity/commands/
+.antigravity/superpowers/
+.pi/commands/
+.pi/superpowers/
+.cursor/rules/
+.cursor/skills/
+.aider/commands/
+.aider/skills/
+.goose/commands/
+.goose/skills/
+.continue/rules/
+.continue/skills/
+.copilot/instructions/
+.copilot/skills/
+.qwen/commands/
+.qwen/skills/
+.kimi/commands/
+.kimi/skills/
+.adal/commands/
+.adal/skills/
+.openhands/instructions/
+.openhands/skills/
+.grok/instructions/
+.grok/skills/
+.amp/instructions/
+.amp/skills/
+.crush/instructions/
+.crush/skills/
+.hermes/commands/
+.hermes/superpowers/
+.openclaw/commands/
+.openclaw/superpowers/
+.mcp/
+scripts/*.md
+# <<< brigade gitignore block <<<
