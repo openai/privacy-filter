@@ -19,6 +19,7 @@ from .._common.constants import (
     REDACTED_OUTPUT_LABEL,
     REDACTED_OUTPUT_PLACEHOLDER,
 )
+from .._common.device import resolve_device
 from .._common.env import get_env_bool
 from .decoding import ViterbiCRFDecoder
 from .._common.label_space import resolve_label_space_from_config
@@ -140,8 +141,11 @@ def _resolve_n_ctx(
         if override_n_ctx <= 0:
             raise ValueError("n_ctx must be positive")
         return override_n_ctx
-    if device.type == "cpu":
-        # CPU full-eval/demo should default to a safer context size.
+    if device.type != "cuda":
+        # CPU and MPS default to a safer context size. Larger windows do not
+        # improve throughput (windows are non-overlapping and the attention
+        # band is ±128 tokens) but scale transient memory with window length,
+        # which can OOM unified-memory Apple devices at the 128k default.
         return 4096
 
     for field_name in (
@@ -215,7 +219,7 @@ def load_inference_runtime(
     if output_mode not in OUTPUT_MODES:
         raise ValueError(f"Unsupported output_mode: {output_mode!r}")
     _validate_checkpoint_dir(checkpoint)
-    device = torch.device(device_name)
+    device = resolve_device(device_name)
     checkpoint_config = _load_checkpoint_config(checkpoint)
     n_ctx = _resolve_n_ctx(checkpoint_config, n_ctx_override, device)
     encoding_name = checkpoint_config.get("encoding")
