@@ -33,19 +33,21 @@ After this, you will have a python script `opf` that can be run directly or via 
 By default, `opf` looks for a model at the directory pointed to by the `OPF_CHECKPOINT` variable, or `~/.opf/privacy_filter`. If a model is not found in the `~/.opf/privacy_filter` location, it will be downloaded.
 
 ```bash
-opf "Alice was born on 1990-01-02."
+opf "Chris was born on 1990-01-02."
 ```
 
 The code supports running both on GPU (by default) and CPU. To run on CPU, use `--device cpu` flag:
 
 ```bash
-opf --device cpu "Alice was born on 1990-01-02."
+opf --device cpu "Chris was born on 1990-01-02."
 ```
+
+The model can miss personal names and other sensitive information. Review the redacted text before sharing it.
 
 To override the default checkpoint, pass `--checkpoint`:
 
 ```bash
-opf --checkpoint /path/to/checkpoint_dir "Alice was born on 1990-01-02."
+opf --checkpoint /path/to/checkpoint_dir "Chris was born on 1990-01-02."
 ```
 
 The redaction mode supports redacting an entire file at once
